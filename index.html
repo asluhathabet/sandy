@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام إدارة العملاء</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: "Cairo", sans-serif; background: #f5f7fa; margin:0; padding:20px; }
+    h1 { text-align:center; color:#2c3e50; }
+    .container { max-width:600px; margin:auto; background:#fff; padding:20px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1); }
+    label { font-weight:bold; }
+    input, textarea, select { width:100%; padding:10px; margin:8px 0; border:1px solid #ccc; border-radius:8px; }
+    button { background:#3498db; color:white; border:none; padding:12px; border-radius:8px; cursor:pointer; width:100%; margin-top:10px; font-size:16px; }
+    button:hover { background:#2980b9; }
+    .result, .entries { margin-top:15px; padding:10px; background:#ecf0f1; border-radius:8px; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    th, td { padding:8px; border:1px solid #ddd; text-align:center; }
+    th { background:#3498db; color:white; }
+  </style>
+</head>
+<body>
+  <h1>📋 نظام إدارة العملاء</h1>
+  <div class="container">
+    <form id="addForm">
+      <label>اسم المهتم:</label>
+      <input type="text" id="name" required>
+      
+      <label>رقم الهاتف:</label>
+      <input type="text" id="phone" required>
+      
+      <label>ملاحظة:</label>
+      <textarea id="note"></textarea>
+      
+      <button type="submit">➕ إضافة عميل</button>
+    </form>
+
+    <button onclick="getData()">📂 عرض إدخالاتي</button>
+
+    <form id="updateForm">
+      <label>رقم الهاتف لتحديث حالته:</label>
+      <input type="text" id="updatePhone" required>
+      
+      <label>الحالة:</label>
+      <select id="status">
+        <option value="مشترك">مشترك</option>
+        <option value="مهتم">مهتم</option>
+      </select>
+      
+      <button type="submit">🔄 تحديث الحالة</button>
+    </form>
+
+    <div class="result" id="result"></div>
+    <div class="entries" id="entries"></div>
+  </div>
+
+  <script>
+    const apiUrl = "https://script.google.com/macros/s/AKfycbwMJwqRIexMh-BlO3I2fGnt1Y2yEt0Hyaq-o97BU7wwxAIU-6G-0Z5BjF2pTY0jM7LI/exec";
+
+    document.getElementById("addForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      fetch(apiUrl, {
+        method: "POST",
+        body: new URLSearchParams({
+          action: "add",
+          name: document.getElementById("name").value,
+          phone: document.getElementById("phone").value,
+          note: document.getElementById("note").value
+        })
+      })
+      .then(res => res.text())
+      .then(data => document.getElementById("result").innerText = data);
+    });
+
+    function getData() {
+      fetch(apiUrl, {
+        method: "POST",
+        body: new URLSearchParams({ action: "get" })
+      })
+      .then(res => res.json())
+      .then(data => {
+        let table = "<table><tr><th>الاسم</th><th>الهاتف</th><th>الملاحظة</th><th>الحالة</th></tr>";
+        data.forEach(row => {
+          if(row.employee === "ساندي الطوال"){
+            table += `<tr>
+              <td>${row.name}</td>
+              <td>${row.phone}</td>
+              <td>${row.note}</td>
+              <td>${row.status}</td>
+            </tr>`;
+          }
+        });
+        table += "</table>";
+        document.getElementById("entries").innerHTML = table;
+      });
+    }
+
+    document.getElementById("updateForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      fetch(apiUrl, {
+        method: "POST",
+        body: new URLSearchParams({
+          action: "update",
+          phone: document.getElementById("updatePhone").value,
+          status: document.getElementById("status").value
+        })
+      })
+      .then(res => res.text())
+      .then(data => document.getElementById("result").innerText = data);
+    });
+  </script>
+</body>
+</html>
