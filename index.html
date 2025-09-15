@@ -1,112 +1,147 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <title>نظام إدارة العملاء</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body { font-family: "Cairo", sans-serif; background: #f5f7fa; margin:0; padding:20px; }
-    h1 { text-align:center; color:#2c3e50; }
-    .container { max-width:600px; margin:auto; background:#fff; padding:20px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1); }
-    label { font-weight:bold; }
-    input, textarea, select { width:100%; padding:10px; margin:8px 0; border:1px solid #ccc; border-radius:8px; }
-    button { background:#3498db; color:white; border:none; padding:12px; border-radius:8px; cursor:pointer; width:100%; margin-top:10px; font-size:16px; }
-    button:hover { background:#2980b9; }
-    .result, .entries { margin-top:15px; padding:10px; background:#ecf0f1; border-radius:8px; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; }
-    th, td { padding:8px; border:1px solid #ddd; text-align:center; }
-    th { background:#3498db; color:white; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard إدارة العملاء</title>
+<style>
+body { font-family:"Cairo",sans-serif; background:#f5f7fa; margin:0; padding:20px; }
+h1 { text-align:center; color:#2c3e50; margin-bottom:20px; }
+.container { max-width:1200px; margin:auto; background:#fff; padding:20px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1); overflow-x:auto; }
+.filters, .add-form { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:15px; }
+input, select, button { padding:10px; border:1px solid #ccc; border-radius:8px; font-size:14px; }
+button { background:#3498db; color:#fff; border:none; cursor:pointer; transition:0.3s; }
+button:hover { background:#2980b9; }
+table { width:100%; border-collapse:collapse; margin-top:10px; }
+th, td { padding:10px; border:1px solid #ddd; text-align:center; font-size:14px; }
+th { background:#3498db; color:white; position:sticky; top:0; }
+td button { padding:5px 10px; font-size:12px; }
+</style>
 </head>
 <body>
-  <h1>📋 نظام إدارة العملاء</h1>
-  <div class="container">
-    <form id="addForm">
-      <label>اسم المهتم:</label>
-      <input type="text" id="name" required>
-      
-      <label>رقم الهاتف:</label>
-      <input type="text" id="phone" required>
-      
-      <label>ملاحظة:</label>
-      <textarea id="note"></textarea>
-      
-      <button type="submit">➕ إضافة عميل</button>
-    </form>
+<h1>📊 لوحة إدارة العملاء – ساندي الطوال</h1>
 
-    <button onclick="getData()">📂 عرض إدخالاتي</button>
+<div class="container">
 
-    <form id="updateForm">
-      <label>رقم الهاتف لتحديث حالته:</label>
-      <input type="text" id="updatePhone" required>
-      
-      <label>الحالة:</label>
-      <select id="status">
-        <option value="مشترك">مشترك</option>
-        <option value="مهتم">مهتم</option>
-      </select>
-      
-      <button type="submit">🔄 تحديث الحالة</button>
-    </form>
+<!-- فورم إضافة عميل جديد -->
+<div class="add-form">
+<input id="name" placeholder="الاسم" required>
+<input id="phone" placeholder="رقم الهاتف" required>
+<input id="note" placeholder="الملاحظة">
+<button onclick="addClient()">➕ إضافة</button>
+</div>
 
-    <div class="result" id="result"></div>
-    <div class="entries" id="entries"></div>
-  </div>
+<!-- فلترة وعرض البيانات -->
+<div class="filters">
+<input id="filterName" placeholder="🔎 بحث بالاسم" onkeyup="filterTable()">
+<input id="filterPhone" placeholder="📱 بحث برقم الهاتف" onkeyup="filterTable()">
+<select id="filterStatus" onchange="filterTable()">
+<option value="">⚖️ كل الحالات</option>
+<option value="مشترك">✅ مشترك</option>
+<option value="مهتم">❌ مهتم</option>
+</select>
+<button onclick="loadData()">🔄 تحديث القائمة</button>
+</div>
 
-  <script>
-    const apiUrl = "https://script.google.com/macros/s/AKfycbwMJwqRIexMh-BlO3I2fGnt1Y2yEt0Hyaq-o97BU7wwxAIU-6G-0Z5BjF2pTY0jM7LI/exec";
+<table id="dataTable">
+<thead>
+<tr>
+<th>الاسم</th>
+<th>رقم الهاتف</th>
+<th>الملاحظة</th>
+<th>الحالة</th>
+<th>تحديث الحالة</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
 
-    document.getElementById("addForm").addEventListener("submit", function(e) {
-      e.preventDefault();
-      fetch(apiUrl, {
-        method: "POST",
-        body: new URLSearchParams({
-          action: "add",
-          name: document.getElementById("name").value,
-          phone: document.getElementById("phone").value,
-          note: document.getElementById("note").value
-        })
-      })
-      .then(res => res.text())
-      .then(data => document.getElementById("result").innerText = data);
+</div>
+
+<script>
+// ضع هنا رابط Web App بعد نشر الـ Apps Script
+const API_URL = "https://script.google.com/macros/s/AKfycbwMJwqRIexMh-BlO3I2fGnt1Y2yEt0Hyaq-o97BU7wwxAIU-6G-0Z5BjF2pTY0jM7LI/exec";
+
+// جلب كل العملاء
+async function loadData() {
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: new URLSearchParams({ action: "get" })
     });
-
-    function getData() {
-      fetch(apiUrl, {
-        method: "POST",
-        body: new URLSearchParams({ action: "get" })
-      })
-      .then(res => res.json())
-      .then(data => {
-        let table = "<table><tr><th>الاسم</th><th>الهاتف</th><th>الملاحظة</th><th>الحالة</th></tr>";
-        data.forEach(row => {
-          if(row.employee === "ساندي الطوال"){
-            table += `<tr>
-              <td>${row.name}</td>
-              <td>${row.phone}</td>
-              <td>${row.note}</td>
-              <td>${row.status}</td>
-            </tr>`;
-          }
-        });
-        table += "</table>";
-        document.getElementById("entries").innerHTML = table;
-      });
-    }
-
-    document.getElementById("updateForm").addEventListener("submit", function(e) {
-      e.preventDefault();
-      fetch(apiUrl, {
-        method: "POST",
-        body: new URLSearchParams({
-          action: "update",
-          phone: document.getElementById("updatePhone").value,
-          status: document.getElementById("status").value
-        })
-      })
-      .then(res => res.text())
-      .then(data => document.getElementById("result").innerText = data);
+    const data = await res.json();
+    const tbody = document.querySelector("#dataTable tbody");
+    tbody.innerHTML = "";
+    data.forEach(row => {
+      if(row.employee === "ساندي الطوال") {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+        <td>${row.name}</td>
+        <td>${row.phone}</td>
+        <td>${row.note}</td>
+        <td>${row.status}</td>
+        <td><button onclick="updateStatus('${row.phone}')">تحديث</button></td>
+        `;
+        tbody.appendChild(tr);
+      }
     });
-  </script>
+  } catch(err) {
+    alert("خطأ في الاتصال بالـ API، تأكد من رابط Web App وفتح الصفحة من سيرفر محلي.");
+  }
+}
+
+// إضافة عميل جديد
+function addClient() {
+  const name = document.getElementById("name").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const note = document.getElementById("note").value.trim();
+  if(!name || !phone) { alert("الاسم ورقم الهاتف مطلوبان!"); return; }
+
+  fetch(API_URL, {
+    method: "POST",
+    body: new URLSearchParams({ action: "add", name, phone, note })
+  })
+  .then(res => res.text())
+  .then(msg => {
+    alert(msg);
+    document.getElementById("name").value = "";
+    document.getElementById("phone").value = "";
+    document.getElementById("note").value = "";
+    loadData();
+  });
+}
+
+// تحديث حالة العميل
+function updateStatus(phone) {
+  const newStatus = prompt("ادخل الحالة الجديدة (مشترك/مهتم):");
+  if(newStatus !== "مشترك" && newStatus !== "مهتم") { alert("⚠️ الحالة غير صحيحة!"); return; }
+
+  fetch(API_URL, {
+    method: "POST",
+    body: new URLSearchParams({ action: "update", phone: phone, status: newStatus })
+  })
+  .then(res => res.text())
+  .then(msg => {
+    alert(msg);
+    loadData();
+  });
+}
+
+// فلترة الجدول
+function filterTable() {
+  const nameFilter = document.getElementById("filterName").value.toLowerCase();
+  const phoneFilter = document.getElementById("filterPhone").value;
+  const statusFilter = document.getElementById("filterStatus").value;
+  const rows = document.querySelectorAll("#dataTable tbody tr");
+  rows.forEach(row => {
+    const name = row.cells[0].innerText.toLowerCase();
+    const phone = row.cells[1].innerText;
+    const status = row.cells[3].innerText;
+    row.style.display = (name.includes(nameFilter) && phone.includes(phoneFilter) && (statusFilter === "" || status === statusFilter)) ? "" : "none";
+  });
+}
+
+window.onload = loadData;
+</script>
 </body>
 </html>
